@@ -1,5 +1,5 @@
 import pytest
-from backend.calc import Pokemon, damage_gen3
+from backend import Pokemon, damage_gen3
 from backend.data import *
 import sys
 
@@ -56,3 +56,16 @@ def test_gen_3_weather():
         mewtwo, taubsi
     )
     assert rain_low < no_low < sun_low and rain_high < no_high < sun_high
+
+
+def gen_3_modifier(attacker, defender):
+    single_low, single_high = damage_gen3(attacker, defender, "surf", "emerald")
+    double_low, double_high = damage_gen3(
+        attacker, defender, "surf", "emerald", {"mod_d": [0, 0, 0, 4, 0]}
+    )
+    return single_low, single_high, double_low, double_high
+
+
+def test_gen_3_modifier():
+    single_low, single_high, double_low, double_high = gen_3_modifier(relaxo, mewtwo)
+    assert single_low > double_low and single_high > double_high

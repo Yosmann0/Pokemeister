@@ -1,173 +1,9 @@
-import json
-from math import floor, ceil
-from enum import Enum
+from math import floor
+from .pokemon import *
 from .data import (
-    get_less_pokemon_info_by_name,
     get_move_info,
     get_group_id_by_game,
 )
-
-
-class Natures(Enum):
-    HARDY = [1, 1, 1, 1, 1]
-    LONELY = [1.1, 0.9, 1, 1, 1]
-    ADAMANT = [1.1, 1, 0.9, 1, 1]
-    NAUGHTY = [1.1, 1, 1, 0.9, 1]
-    BRAVE = [1.1, 1, 1, 1, 0.9]
-    BOLD = [0.9, 1.1, 1, 1, 1]
-    DOCILE = [1, 1, 1, 1, 1]
-    IMPISH = [1, 1.1, 0.9, 1, 1]
-    LAX = [1, 1.1, 1, 0.9, 1]
-    RELAXED = [1, 1.1, 1, 1, 0.9]
-    MODEST = [0.9, 1, 1.1, 1, 1]
-    MILD = [1, 0.9, 1.1, 1, 1]
-    BASHFUL = [1, 1, 1, 1, 1]
-    RASH = [1, 1, 1.1, 0.9, 1]
-    QUIET = [1, 1, 1.1, 1, 0.9]
-    CALM = [0.9, 1, 1, 1.1, 1]
-    GENTLE = [1, 0.9, 1, 1.1, 1]
-    CAREFUL = [1, 1, 0.9, 1.1, 1]
-    QUIRKY = [1, 1, 1, 1, 1]
-    SASSY = [1, 1, 1, 1.1, 0.9]
-    TIMID = [0.9, 1, 1, 1, 1.1]
-    HASTY = [1, 0.9, 1, 1, 1.1]
-    JOLLY = [1, 1, 0.9, 1, 1.1]
-    NAIVE = [1, 1, 1, 0.9, 1.1]
-    SERIOUS = [1, 1, 1, 1, 1]
-
-
-class Pokemon:
-    def __init__(
-        self,
-        name: str,
-        dex: int = None,
-        abilities: list = None,
-        moves: list = None,
-        types: list = None,
-        basestats: list = None,
-    ):
-        self.dex = dex
-        self.name = name
-        self.abilities = abilities
-        self.level = 50
-        self.moves = moves
-        self.types = types
-        self.basestats = basestats
-        self.ivs: list = [0, 0, 0, 0, 0, 0]
-        self.evs: list = [0, 0, 0, 0, 0, 0]
-        self.gender: str = "Genderless"
-        self.nature: list = Natures.HARDY.value
-        self.item: str = "none"
-        self.status: str = "none"
-        self.stats: list = [1, 1, 1, 1, 1, 1]
-        self.update()
-
-    def __str__(self):
-        return f"------------------------------\nName:\t\t{self.name}\nDex:\t\t{self.dex}\nLevel:\t\t{self.level}\nAbilities:\t{self.abilities}\nMoves:\t\t{self.moves}\nTyping:\t\t{self.types}\nStats:\t\t{self.stats}\nItem:\t\t{self.item}\n------------------------------"
-
-    def update(self, changes: dict = {}):
-        for x, y in changes.items():
-            match (x):
-                case "level":
-                    self.level = y
-                case "ivs":
-                    self.ivs = y
-                case "evs":
-                    self.evs = y
-                case "gender":
-                    self.gender = y
-                case "nature":
-                    self.nature = y
-                case "item":
-                    self.item = y
-                case "status":
-                    self.status = y
-        if self.basestats == None:
-            return
-        if self.name != "shedinja":
-            self.stats[0] = (
-                floor(
-                    (2 * self.basestats[0] + self.ivs[0] + floor(self.evs[0] / 4))
-                    * self.level
-                    / 100
-                )
-                + self.level
-                + 10
-            )  # HP
-        else:
-            self.stats[0] = 1
-        self.stats[1] = floor(
-            (
-                floor(
-                    (2 * self.basestats[1] + self.ivs[1] + floor(self.evs[1] / 4))
-                    * self.level
-                    / 100
-                )
-                + 5
-            )
-            * self.nature[0]
-        )  # attack
-        self.stats[2] = floor(
-            (
-                floor(
-                    (2 * self.basestats[2] + self.ivs[2] + floor(self.evs[2] / 4))
-                    * self.level
-                    / 100
-                )
-                + 5
-            )
-            * self.nature[1]
-        )  # defense
-        self.stats[3] = floor(
-            (
-                floor(
-                    (2 * self.basestats[3] + self.ivs[3] + floor(self.evs[3] / 4))
-                    * self.level
-                    / 100
-                )
-                + 5
-            )
-            * self.nature[2]
-        )  # special attack
-        self.stats[4] = floor(
-            (
-                floor(
-                    (2 * self.basestats[4] + self.ivs[4] + floor(self.evs[4] / 4))
-                    * self.level
-                    / 100
-                )
-                + 5
-            )
-            * self.nature[3]
-        )  # special defense
-        self.stats[5] = floor(
-            (
-                floor(
-                    (2 * self.basestats[5] + self.ivs[5] + floor(self.evs[5] / 4))
-                    * self.level
-                    / 100
-                )
-                + 5
-            )
-            * self.nature[4]
-        )  # speed
-
-    @classmethod
-    def get_pokemon(cls, name, game):
-        info = get_less_pokemon_info_by_name(game, name)
-        stats = [j for j in info["stats"].values()]
-        return cls(
-            name, info["id"], info["abilities"], info["moves"], info["typing"], stats
-        )
-
-
-# dummy method just returns the hp of pokemon 2 minus the attack of pokemon 1
-def dummy_fight(pokemon_1: Pokemon, pokemon_2: Pokemon):
-    x = pokemon_2.stats[0] - pokemon_1.stats[1]
-    if x < 1:
-        return f"{pokemon_2.name} died"
-    else:
-        return f"HP left:{x}"
 
 
 def damage_gen3(
@@ -198,14 +34,16 @@ def damage_gen3(
     Returns:
         str: range of the attack damage in percent
     """
+    attacker.update()
+    defender.update()
     move = get_move_info(move_name, get_group_id_by_game(game))
-    if move["power"] == None:
+    if move["power"] == None or 0:
         return 0
     if "double" not in info.keys():
         info["double"] = False
     if info["double"]:
+        state_info = get_info_gen_3_doubles(attacker, defender, info, move)
         if move["category"] == "physical":
-            state_info = get_info_gen_3_doubles(attacker, info, move)
             damage_high: float = (
                 (
                     (
@@ -232,7 +70,6 @@ def damage_gen3(
             )
             damage_low: float = damage_high * 0.85
         else:
-            state_info = get_info_gen_3_doubles(attacker, info, move)
             damage_high: float = (
                 (
                     (
@@ -259,8 +96,8 @@ def damage_gen3(
             )
             damage_low: float = damage_high * 0.85
     else:
+        state_info = get_info_gen_3(attacker, defender, info, move)
         if move["category"] == "physical":
-            state_info = get_info_gen_3(attacker, info, move)
             damage_high: float = (
                 (
                     (
@@ -285,7 +122,6 @@ def damage_gen3(
             )
             damage_low: float = damage_high * 0.85
         else:
-            state_info = get_info_gen_3(attacker, info, move)
             damage_high: float = (
                 (
                     (
@@ -309,16 +145,16 @@ def damage_gen3(
                 * type_chart_gen5(move["type"], defender.types)
             )
             damage_low: float = damage_high * 0.85
-    x = {"sand": "rock", "hail": "ice"}
-    if info["weather"] in x.keys() and x[info["weather"]] not in defender.types:
-        return f"{ceil(damage_low / defender.stats[0] * 100)}% - {ceil(damage_high / defender.stats[0] * 100)}% + 6.25% Rock or Hail"
+    x = {"sand": ["rock", "ground", "steel"], "hail": "ice"}
+    if weather_damage(defender, info["weather"]):
+        return f"{floor(damage_low / defender.stats[0] * 100)}% - {floor(damage_high / defender.stats[0] * 100)}% + 6.25% Rock or Hail"
     else:
-        return ceil(damage_low / defender.stats[0] * 100), ceil(
+        return floor(damage_low / defender.stats[0] * 100), floor(
             damage_high / defender.stats[0] * 100
         )
 
 
-def get_info_gen_3(attacker: Pokemon, info: dict, move: dict):
+def get_info_gen_3(attacker: Pokemon, defender: Pokemon, info: dict, move: dict):
     List = [
         "burn",
         "reflect",
@@ -330,6 +166,8 @@ def get_info_gen_3(attacker: Pokemon, info: dict, move: dict):
         "doubledamage",
         "charge",
         "stab",
+        "mod_a",
+        "mod_d",
     ]
     for x in List:
         if x not in info.keys():
@@ -380,10 +218,20 @@ def get_info_gen_3(attacker: Pokemon, info: dict, move: dict):
         damage_info["stab"] = 1.5
     else:
         damage_info["stab"] = 1
+    if info["mod_a"]:
+        attacker.apply_modifier(info["mod_a"])
+    else:
+        attacker.apply_modifier([0, 0, 0, 0, 0])
+    if info["mod_d"]:
+        defender.apply_modifier(info["mod_d"])
+    else:
+        defender.apply_modifier([0, 0, 0, 0, 0])
     return damage_info
 
 
-def get_info_gen_3_doubles(attacker: Pokemon, info: dict, move: dict):
+def get_info_gen_3_doubles(
+    attacker: Pokemon, defender: Pokemon, info: dict, move: dict
+):
     List = [
         "burn",
         "reflect",
@@ -398,6 +246,8 @@ def get_info_gen_3_doubles(attacker: Pokemon, info: dict, move: dict):
         "enemies",
         "allies",
         "helpinghand",
+        "mod_a",
+        "mod_d",
     ]
     for x in List:
         if x not in info.keys():
@@ -459,6 +309,14 @@ def get_info_gen_3_doubles(attacker: Pokemon, info: dict, move: dict):
         damage_info["stab"] = 1.5
     else:
         damage_info["stab"] = 1
+    if info["mod_a"]:
+        attacker.apply_modifier(info["mod_a"])
+    else:
+        attacker.apply_modifier([0, 0, 0, 0, 0])
+    if info["mod_d"]:
+        defender.apply_modifier(info["mod_d"])
+    else:
+        defender.apply_modifier([0, 0, 0, 0, 0])
     return damage_info
 
 
@@ -480,41 +338,6 @@ def weather_calc_gen3(weather: str, move: dict) -> int:
             return 1
 
 
-def get_target_mult(move: dict, info: dict) -> int:
-    match (move["target"]):
-        case "all-other-pokemon":
-            if (info["enemies"] + info["allies"]) > 1:
-                return 0.5
-        case "all-opponents":
-            if info["enemies"] > 1:
-                return 0.5
-    return 1
-
-
-def type_chart_gen5(att_type: str, def_types: list[str]) -> float:
-    with open("files/type_chart_5.json", "r") as file:
-        type_data = json.load(file)
-    row = type_data[att_type]
-    if len(def_types) < 2:
-        multiplier = row.get(def_types[0], 1)
-    else:
-        multiplier = row.get(def_types[0], 1)
-        multiplier *= row.get(def_types[1], 1)
-    return multiplier
-
-
-def type_chart_gen6(att_type: str, def_types: list[str]) -> float:
-    with open("files/type_chart_6.json", "r") as file:
-        type_data = json.load(file)
-    row = type_data[att_type]
-    if len(def_types) < 2:
-        multiplier = row.get(def_types[0], 1)
-    else:
-        multiplier = row.get(def_types[0], 1)
-        multiplier *= row.get(def_types[1], 1)
-    return multiplier
-
-
 if __name__ == "__main__":
     # pokemon_1 = Pokemon.get_pokemon('snorlax', 'emerald')
     # pokemon_1.level = 75
@@ -528,23 +351,14 @@ if __name__ == "__main__":
     tester_1 = Pokemon.get_pokemon("snorlax", "emerald")
     tester_2 = Pokemon.get_pokemon("mewtwo", "emerald")
     tester_3 = Pokemon.get_pokemon("pidgey", "emerald")
-
+    tester_4 = Pokemon.get_pokemon("onix", "emerald")
     print(damage_gen3(tester_1, tester_2, "snarl", "emerald"))
     print(
         damage_gen3(
-            tester_1,
-            tester_2,
-            "snarl",
-            "emerald",
-            {"double": True, "enemies": 2},
+            tester_1, tester_2, "snarl", "emerald", {"double": True, "enemies": 2}
         )
     )
     print(damage_gen3(tester_2, tester_3, "fire-punch", "emerald"))
-    print(
-        damage_gen3(
-            tester_2,
-            tester_3,
-            "thunder-punch",
-            "emerald",
-        )
-    )
+    print(damage_gen3(tester_2, tester_3, "thunder-punch", "emerald"))
+    print(damage_gen3(tester_2, tester_4, "snarl", "emerald"))
+    print(damage_gen3(tester_2, tester_4, "snarl", "emerald", {"weather": "sand"}))
