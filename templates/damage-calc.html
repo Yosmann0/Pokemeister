@@ -1,3 +1,12 @@
+<style>
+#attack-result {
+    display: block;
+}
+.attack-result {
+    text-align: center;
+}
+</style>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -54,7 +63,19 @@
             </div>
         </div>
 
-        
+        <div class="row">
+            <div class="col">
+                <button id="left-attack">Left Pokemon Attack</button>
+            </div>
+            <div class="col">
+                <div class="attack-result">
+                    <p>Attack Result: <span id="attack-result"></span></p>
+                </div>
+            </div>
+            <div class="col">
+                <button id="right-attack">Right Pokemon Attack</button>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -65,6 +86,9 @@
     const gameSelect = document.getElementById('game');
     const selectedPokemonLeft = document.getElementById('selected-pokemon-left');
     const selectedPokemonRight = document.getElementById('selected-pokemon-right');
+
+    const fightLeft = document.getElementById('left-attack');
+    const fightRight = document.getElementById('right-attack');
 
     const leftPokemonData = new Pokemon()
     const rightPokemonData = new Pokemon()
@@ -98,6 +122,35 @@
     function getPokemonListByGame(game) {
         return fetch(`/api/pokemon_list?game=${encodeURIComponent(game)}`)
             .then(response => response.json())
+    }
+
+    function getAttackResult(attackerSide) {
+        if (attackerSide !== 'left' && attackerSide !== 'right') {
+            throw new Error(`Invalid attacker side: ${attackerSide}`);
+        }
+
+        const [attacker, defender] = attackerSide === 'left'
+            ? [leftPokemonData, rightPokemonData]
+            : [rightPokemonData, leftPokemonData];
+
+        const params = new URLSearchParams({
+            attacker: attacker.name,
+            defender: defender.name,
+            move: attacker.selectedMove,
+            game: gameSelect.value
+        });
+
+        return fetch(`/api/gen3_fight?${params}`)
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                console.log("Attack Result:", data);
+                return data;
+            });
     }
 
     function fillPokemonList(pokemonList, selectElement) {
@@ -189,6 +242,18 @@
         rightPokemonData.selectedMove = event.target.value;
         console.log("Selected Move (Right):", rightPokemonData.selectedMove);
         updateMoveCard(rightPokemonData.selectedMove, gameSelect.value, 'selected-move-right');
+    });
+
+    fightLeft.addEventListener("click", async () => {
+        const result = await getAttackResult('left');
+        const [min, max] = result.damage_range_percentage;
+        document.getElementById('attack-result').textContent = `${min} - ${max}%`;
+    });
+
+    fightRight.addEventListener("click", async () => {
+        const result = await getAttackResult('right');
+        const [min, max] = result.damage_range_percentage;
+        document.getElementById('attack-result').textContent = `${min} - ${max}%`;
     });
 
 </script>

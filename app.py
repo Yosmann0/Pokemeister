@@ -15,6 +15,7 @@ from backend.data import (
     get_less_pokemon_info_by_name,
     get_move_info
 )
+from backend.calc import damage_gen3, Pokemon
 
 app = Flask(__name__)
 
@@ -29,6 +30,8 @@ def test_get_pokemon_list_by_game(game_str: str) -> List[str]:
     # Replace this with the actual logic to retrieve the list of Pokémon names for the given game.
     if game_str == "red" or game_str == "blue":
         return ["Pikachu", "Charmander", "Bulbasaur", "Squirtle"]
+    elif game_str in ["ruby", "sapphire", "emerald"]:
+        return ["Snorlax", "Mewtwo", "Pidgey"]
     else:
         return ["Unknown Pokémon"]
 
@@ -37,12 +40,11 @@ app.jinja_env.filters['format_name'] = format_name
 @app.route('/') 
 @app.route('/index')
 def index():
-    user = {'username': 'Nick'}
     favorites = [
         {'pokemon_name': 'Bisasam', 'reason': 'Goat Pokémon'},
         {'pokemon_name': 'Zorua', 'reason': 'Cute as Fuck'},
     ]
-    return render_template('index.html', title='PokeRandom', user=user, favorites=favorites)
+    return render_template('index.html', title='PokeRandom', favorites=favorites)
 
 
 @app.route('/selection')
@@ -106,7 +108,7 @@ def result():
         back_query=back_query
     )
 
-@app.route('/damage_calculator')
+@app.route('/damage-calculator')
 def damage_calculator():
     games = get_all_games()
     return render_template('damage-calc.html', games=games)
@@ -216,6 +218,26 @@ def api_move_card():
 
     move = get_move_info(move_str = move_str, game_str=game_str)
     return render_template('move-card.html', move=move)
+
+@app.route('/api/gen3_fight')
+def api_gen3_fight():
+    game_str = request.args.get('game', type=str)
+    attacker_name = request.args.get('attacker', type=str)
+    defender_name = request.args.get('defender', type=str)
+    attacker_move = request.args.get('move', type=str)
+
+    attacker = Pokemon.get_pokemon(attacker_name, game_str)
+    defender = Pokemon.get_pokemon(defender_name, game_str)
+
+    damage_range_perc =damage_gen3(
+        attacker=attacker,
+        defender=defender,
+        move_name=attacker_move,
+        game=game_str,
+        info={} # TODO: add actual info if needed
+        )
+    
+    return jsonify({"damage_range_percentage": damage_range_perc})
 
 if __name__ == '__main__':
     app.run(debug=True)
