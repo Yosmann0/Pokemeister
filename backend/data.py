@@ -122,12 +122,32 @@ def get_version_group_by_version(game_str: str):
     return data_ver["version_group"]["name"]
 
 
+def get_all_pokedex_by_game(game_str: str):
+    data_ver = session.get(
+        f"{URL_BASE}version-group/{get_version_group_by_version(game_str)}"
+    ).json()
+    pokedexes = []
+    for pokedex in data_ver["pokedexes"]:
+        pokedexes.append(pokedex["name"])
+    return pokedexes
+
+
 def get_all_pokemon_by_gen(gen_num: int = None, filter_str: str = None) -> List[str]:
     pokemon_list = []
     for i in range(1, gen_num + 1):
         data_gen = session.get(f"{URL_BASE}generation/{i}").json()
         for m in data_gen["pokemon_species"]:
             pokemon_list.append(m["name"])
+    return pokemon_list
+
+
+def get_all_pokemon_by_game(game_str: str):
+    pokedexes = get_all_pokedex_by_game(game_str)
+    pokemon_list = []
+    for pokedex in pokedexes:
+        data_ver = session.get(f"{URL_BASE}pokedex/{pokedex}").json()
+        for pokemon in data_ver["pokemon_entries"]:
+            pokemon_list.append(pokemon["pokemon_species"]["name"])
     return pokemon_list
 
 
@@ -604,4 +624,4 @@ if __name__ == "__main__":
     # print(a)
     # print(get_move_info('fire-punch', GAMES['emerald']['version-group']))
     # print(get_all_held_items_by_version("platinum"))
-    print(get_region_by_game("heartgold"))
+    print(get_all_pokemon_by_game("black-2"))
