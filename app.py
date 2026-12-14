@@ -15,7 +15,8 @@ from backend.data import (
     get_less_pokemon_info_by_name,
     get_move_info
 )
-from backend.calc import damage_gen3, Pokemon
+from backend.pokemon import Pokemon
+from backend.gen3_damage import damage_gen3
 
 app = Flask(__name__)
 
