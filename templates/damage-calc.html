@@ -5,6 +5,10 @@
 .attack-result {
     text-align: center;
 }
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
 </style>
 
 <!DOCTYPE html>
@@ -65,7 +69,7 @@
 
         <div class="row">
             <div class="col">
-                <button id="left-attack">Left Pokemon Attack</button>
+                <button id="left-attack" disabled>Left Pokemon Attack</button>
             </div>
             <div class="col">
                 <div class="attack-result">
@@ -73,7 +77,7 @@
                 </div>
             </div>
             <div class="col">
-                <button id="right-attack">Right Pokemon Attack</button>
+                <button id="right-attack" disabled>Right Pokemon Attack</button>
             </div>
         </div>
     </div>
@@ -93,7 +97,20 @@
     const leftPokemonData = new Pokemon()
     const rightPokemonData = new Pokemon()
 
-    function Pokemon(name = "Undefined", stats = {}, id = 0, types = [], abilities = [], height = 0, weight = 0, moves = [], selectedMove = "None") {
+    function resetSide(data, cardId, moveId) {
+        Object.assign(data, new Pokemon());
+        document.getElementById(cardId).replaceChildren();
+        document.getElementById(moveId).replaceChildren();
+    }
+
+    function updateAttackButtons() {
+        const bothSelected = Boolean(leftPokemonData.name && rightPokemonData.name);
+
+        fightLeft.disabled  = !(bothSelected && leftPokemonData.selectedMove);
+        fightRight.disabled = !(bothSelected && rightPokemonData.selectedMove);
+    }
+
+    function Pokemon(name = null, stats = {}, id = 0, types = [], abilities = [], height = 0, weight = 0, moves = [], selectedMove = null) {
         this.name = name;
         this.stats = stats;
         this.id = id;
@@ -140,7 +157,7 @@
             game: gameSelect.value
         });
 
-        return fetch(`/api/gen3_fight?${params}`)
+        return fetch(`/api/damage_calc_fight?${params}`)
             .then(response => {
                 if (!response.ok) {
                     throw new Error(`HTTP ${response.status}`);
@@ -169,6 +186,24 @@
         selectElement.selectedIndex = 0;
     }
 
+    function handlePokemonSelection(select, data, cardId, moveId) {
+        data.name = null;
+        data.selectedMove = null;
+        updateAttackButtons();
+        document.getElementById(moveId).replaceChildren();
+
+        const chosen = select.value;
+        getPokemonData(chosen, gameSelect.value).then(pokemon => {
+            if (select.value !== chosen) return;  // user picked something else meanwhile
+
+            const { selectedMove, ...fields } = pokemon;  // keep the move reset
+            Object.assign(data, fields);
+            updateAttackButtons();
+        });
+
+        updatePokemonCard(chosen, gameSelect.value, cardId);
+    }
+
     async function updatePokemonCard(pokemonName, gameName, cardElementId) {
         const response = await fetch(`/api/pokemon_card?name=${encodeURIComponent(pokemonName)}&game=${encodeURIComponent(gameName)}`);
         const html = await response.text();
@@ -181,41 +216,29 @@
         document.getElementById(cardElementId).innerHTML = html;
     }
 
-    pokemonSelectLeft.addEventListener("change", () => {
-        leftPokemonData.selectedMove = null;
-        document.getElementById("selected-move-left").replaceChildren();
-        getPokemonData(pokemonSelectLeft.value, gameSelect.value).then(pokemon => {
-            leftPokemonData.name = pokemon.name;
-            leftPokemonData.stats = pokemon.stats;
-            leftPokemonData.id = pokemon.id;
-            leftPokemonData.types = pokemon.types;
-            leftPokemonData.abilities = pokemon.abilities;
-            leftPokemonData.height = pokemon.height;
-            leftPokemonData.weight = pokemon.weight;
-            leftPokemonData.moves = pokemon.moves;
-            console.log("Left Pokémon Data:", leftPokemonData);
-        });
-        updatePokemonCard(pokemonSelectLeft.value, gameSelect.value, 'selected-pokemon-left');
-    });
+    function formatDamage(range) {
+        if (Array.isArray(range)) {
+            const [min, max] = range;
+            return `${min} - ${max}%`;
+        }
+        if (typeof range === 'number') {
+            return `${range}%`;
+        }
+        return "N/A";
+    }
+    
 
-    pokemonSelectRight.addEventListener("change", () => {
-        rightPokemonData.selectedMove = null;
-        document.getElementById("selected-move-right").replaceChildren();
-        getPokemonData(pokemonSelectRight.value, gameSelect.value).then(pokemon => {
-            rightPokemonData.name = pokemon.name;
-            rightPokemonData.stats = pokemon.stats;
-            rightPokemonData.id = pokemon.id;
-            rightPokemonData.types = pokemon.types;
-            rightPokemonData.abilities = pokemon.abilities;
-            rightPokemonData.height = pokemon.height;
-            rightPokemonData.weight = pokemon.weight;
-            rightPokemonData.moves = pokemon.moves;
-            console.log("Right Pokémon Data:", rightPokemonData);
-        });
-        updatePokemonCard(pokemonSelectRight.value, gameSelect.value, 'selected-pokemon-right');
-    });
+    async function showAttackResult(side) {
+        const result = await getAttackResult(side);
+        document.getElementById('attack-result').textContent = formatDamage(result.damage_range_percentage);
+    }
 
     gameSelect.addEventListener("change", () => {
+        // reset all fields, when selecting a new game
+        resetSide(leftPokemonData, 'selected-pokemon-left', 'selected-move-left');
+        resetSide(rightPokemonData, 'selected-pokemon-right', 'selected-move-right');
+        updateAttackButtons();
+
         console.log("Selected:", gameSelect.value);
         document.getElementById('selected-game').textContent = gameSelect.value;
         getPokemonListByGame(gameSelect.value).then(pokemonList => {
@@ -226,11 +249,18 @@
         });
     });
 
+    pokemonSelectLeft.addEventListener("change", () =>
+        handlePokemonSelection(pokemonSelectLeft, leftPokemonData, 'selected-pokemon-left', 'selected-move-left'));
+
+    pokemonSelectRight.addEventListener("change", () =>
+        handlePokemonSelection(pokemonSelectRight, rightPokemonData, 'selected-pokemon-right', 'selected-move-right'));
+
     selectedPokemonLeft.addEventListener("change", (event) => {
         if (!event.target.matches('.move-select')) {
             return
         }
         leftPokemonData.selectedMove = event.target.value;
+        updateAttackButtons();
         console.log("Selected Move (Left):", leftPokemonData.selectedMove);
         updateMoveCard(leftPokemonData.selectedMove, gameSelect.value, 'selected-move-left');
     });
@@ -240,21 +270,13 @@
             return
         } 
         rightPokemonData.selectedMove = event.target.value;
+        updateAttackButtons();
         console.log("Selected Move (Right):", rightPokemonData.selectedMove);
         updateMoveCard(rightPokemonData.selectedMove, gameSelect.value, 'selected-move-right');
     });
 
-    fightLeft.addEventListener("click", async () => {
-        const result = await getAttackResult('left');
-        const [min, max] = result.damage_range_percentage;
-        document.getElementById('attack-result').textContent = `${min} - ${max}%`;
-    });
-
-    fightRight.addEventListener("click", async () => {
-        const result = await getAttackResult('right');
-        const [min, max] = result.damage_range_percentage;
-        document.getElementById('attack-result').textContent = `${min} - ${max}%`;
-    });
+    fightLeft.addEventListener("click", () => showAttackResult('left'));
+    fightRight.addEventListener("click", () => showAttackResult('right'));
 
 </script>
 

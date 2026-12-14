@@ -1,5 +1,8 @@
+import re
+from pathlib import Path
 from typing import List
 from urllib.parse import urlencode
+from importlib import import_module
 
 from flask import Flask, render_template, request, jsonify
 from backend.data import (
@@ -13,10 +16,24 @@ from backend.data import (
     get_encounter_info_by_pokemon,
     get_pokemon_sprite,
     get_less_pokemon_info_by_name,
-    get_move_info
+    get_move_info,
+    get_generation_by_game,
+    get_all_pokemon_by_game
 )
 from backend.pokemon import Pokemon
-from backend.gen3_damage import damage_gen3
+
+DAMAGE_MODULE_PATH = "backend"
+DAMAGE_FILE_PATTERN = re.compile(r"gen(\d+)_damage")
+
+def find_supported_generations() -> list[int]:
+    package_dir = Path(__file__).parent / DAMAGE_MODULE_PATH
+    return sorted(
+        int(match.group(1))
+        for file in package_dir.glob("gen*_damage.py")
+        if (match := DAMAGE_FILE_PATTERN.fullmatch(file.stem))
+    )
+
+SUPPORTED_GENERATIONS = find_supported_generations()
 
 app = Flask(__name__)
 
@@ -26,15 +43,12 @@ def format_name(value):
         return ""
     return " ".join(part.capitalize() for part in str(value).replace('-', ' ').split())
 
-def test_get_pokemon_list_by_game(game_str: str) -> List[str]:
-    # This is a placeholder for the actual implementation.
-    # Replace this with the actual logic to retrieve the list of Pokémon names for the given game.
-    if game_str == "red" or game_str == "blue":
-        return ["Pikachu", "Charmander", "Bulbasaur", "Squirtle"]
-    elif game_str in ["ruby", "sapphire", "emerald"]:
-        return ["Snorlax", "Mewtwo", "Pidgey"]
-    else:
-        return ["Unknown Pokémon"]
+def get_damage_function(generation: int):
+    try:
+        module = import_module(f".gen{generation}_damage", package=DAMAGE_MODULE_PATH)
+    except ModuleNotFoundError:
+        raise ValueError(f"Unsupported generation: {generation}")
+    return getattr(module, f"damage_gen{generation}")
 
 app.jinja_env.filters['format_name'] = format_name
 
@@ -112,10 +126,15 @@ def result():
 @app.route('/damage-calculator')
 def damage_calculator():
     games = get_all_games()
-    return render_template('damage-calc.html', games=games)
+    supported_games = []
+    for game in games:
+        generation = get_generation_by_game(game)
+        if generation in SUPPORTED_GENERATIONS:
+            supported_games.append(game)
+    return render_template('damage-calc.html', games=supported_games)
 
 
-# --- API routes (return JSON, called by fetch() in the browser) -----------
+# --- API routes that return Data (JSON) -----------
 
 @app.route('/api/locations')
 def api_locations():
@@ -177,7 +196,7 @@ def api_pokemon_list():
     if not game_name:
         return jsonify([])
 
-    pokemon_list = test_get_pokemon_list_by_game(game_name)
+    pokemon_list = get_all_pokemon_by_game(game_name)
     return jsonify(pokemon_list)
 
 @app.route('/api/pokemon_data')
@@ -220,17 +239,20 @@ def api_move_card():
     move = get_move_info(move_str = move_str, game_str=game_str)
     return render_template('move-card.html', move=move)
 
-@app.route('/api/gen3_fight')
-def api_gen3_fight():
+@app.route('/api/damage_calc_fight')
+def api_damage_calc_fight():
+
     game_str = request.args.get('game', type=str)
     attacker_name = request.args.get('attacker', type=str)
     defender_name = request.args.get('defender', type=str)
     attacker_move = request.args.get('move', type=str)
 
+    generation = get_generation_by_game(game_str)
+
     attacker = Pokemon.get_pokemon(attacker_name, game_str)
     defender = Pokemon.get_pokemon(defender_name, game_str)
 
-    damage_range_perc =damage_gen3(
+    damage_range_perc = get_damage_function(generation)(
         attacker=attacker,
         defender=defender,
         move_name=attacker_move,
