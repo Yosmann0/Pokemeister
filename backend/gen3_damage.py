@@ -31,6 +31,8 @@ def damage_gen3(
             helpinghand (bool): Helping Hand is active.
             enemies (int): Number of enemies.
             allies (int): Number of allies.
+            mod_a [int]: Number of Stat boosts of the attacker. (atk, def, spatk, spdef, speed) each number between -6 and 6
+            mod_d [int]: Number of Stat boosts of the defender. (atk, def, spatk, spdef, speed) each number between -6 and 6
     Returns:
         str: range of the attack damage in percent
     """
