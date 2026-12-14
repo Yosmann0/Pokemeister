@@ -9,6 +9,9 @@ button:disabled {
     opacity: 0.5;
     cursor: not-allowed;
 }
+.gen-selection {
+    margin-bottom: 20px;
+}
 </style>
 
 <!DOCTYPE html>
@@ -26,15 +29,13 @@ button:disabled {
     <h1 class="page-title">Damage Calculator</h1>
     <div class="damage-calc">
         <div class="gen-selection">
-            <label for="game">Select Game:</label>
+            <label for="game">Select Game (only supported are shown):</label>
             <select id="game" name="game">
                 <option value="" disabled selected hidden>Select Game</option>
                 {% for game in games %}
                     <option value="{{ game }}">{{ game }}</option>
                 {% endfor %}
             </select>
-            <p>You picked: <span id="selected-game"></span></p>
-            <p>Available Pokémon: <span id="pokemon-list"></span></p>
         </div>
 
         <div class="row">
@@ -165,7 +166,6 @@ button:disabled {
                 return response.json();
             })
             .then(data => {
-                console.log("Attack Result:", data);
                 return data;
             });
     }
@@ -239,11 +239,7 @@ button:disabled {
         resetSide(rightPokemonData, 'selected-pokemon-right', 'selected-move-right');
         updateAttackButtons();
 
-        console.log("Selected:", gameSelect.value);
-        document.getElementById('selected-game').textContent = gameSelect.value;
         getPokemonListByGame(gameSelect.value).then(pokemonList => {
-            console.log("Pokemon List:", pokemonList);
-            document.getElementById('pokemon-list').textContent = pokemonList.join(", ");
             fillPokemonList(pokemonList, pokemonSelectLeft);
             fillPokemonList(pokemonList, pokemonSelectRight);
         });
@@ -261,7 +257,6 @@ button:disabled {
         }
         leftPokemonData.selectedMove = event.target.value;
         updateAttackButtons();
-        console.log("Selected Move (Left):", leftPokemonData.selectedMove);
         updateMoveCard(leftPokemonData.selectedMove, gameSelect.value, 'selected-move-left');
     });
 
@@ -271,7 +266,6 @@ button:disabled {
         } 
         rightPokemonData.selectedMove = event.target.value;
         updateAttackButtons();
-        console.log("Selected Move (Right):", rightPokemonData.selectedMove);
         updateMoveCard(rightPokemonData.selectedMove, gameSelect.value, 'selected-move-right');
     });
 

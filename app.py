@@ -18,7 +18,7 @@ from backend.data import (
     get_less_pokemon_info_by_name,
     get_move_info,
     get_generation_by_game,
-    get_all_pokemon_by_game
+    # get_all_pokemon_by_game
 )
 from backend.pokemon import Pokemon
 
@@ -42,6 +42,16 @@ def format_name(value):
     if value is None:
         return ""
     return " ".join(part.capitalize() for part in str(value).replace('-', ' ').split())
+
+def test_get_pokemon_list_by_game(game_str: str) -> List[str]:
+    # This is a placeholder for the actual implementation.
+    # Replace this with the actual logic to retrieve the list of Pokémon names for the given game.
+    if game_str == "red" or game_str == "blue":
+        return ["Pikachu", "Charmander", "Bulbasaur", "Squirtle"]
+    elif game_str in ["ruby", "sapphire", "emerald"]:
+        return ["Snorlax", "Mewtwo", "Pidgey"]
+    else:
+        return ["Unknown Pokémon"]
 
 def get_damage_function(generation: int):
     try:
@@ -196,7 +206,7 @@ def api_pokemon_list():
     if not game_name:
         return jsonify([])
 
-    pokemon_list = get_all_pokemon_by_game(game_name)
+    pokemon_list = test_get_pokemon_list_by_game(game_name)
     return jsonify(pokemon_list)
 
 @app.route('/api/pokemon_data')
