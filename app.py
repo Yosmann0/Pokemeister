@@ -25,6 +25,7 @@ from backend.pokemon import Pokemon
 DAMAGE_MODULE_PATH = "backend"
 DAMAGE_FILE_PATTERN = re.compile(r"gen(\d+)_damage")
 
+# TODO: if gen5 exists all gens after that are also implemented
 def find_supported_generations() -> list[int]:
     package_dir = Path(__file__).parent / DAMAGE_MODULE_PATH
     return sorted(
