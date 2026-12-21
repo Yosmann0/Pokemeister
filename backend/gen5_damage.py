@@ -1,4 +1,6 @@
 from .pokemon import *
+from .item_check import item_check_attacker_gen5, item_check_defender_gen5
+from .item import type_chart_gen5, type_chart_gen6
 from .data import (
     get_move_info,
     get_group_id_by_game,

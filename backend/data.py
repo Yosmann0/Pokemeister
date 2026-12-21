@@ -151,14 +151,17 @@ def get_all_pokemon_by_game(game_str: str):
     return pokemon_list
 
 
-def get_all_usable_items():
+def get_all_usable_items(gen_num: int):
     number_list = [3, 5, 6, 7, 12, 13, 15, 17, 18, 19, 42, 44, 45]
     item_list = []
     for x in number_list:
         data = session.get(f"{URL_BASE}item-category/{x}").json()
         for item in data["items"]:
             if item["name"] not in item_list:
-                item_list.append(item["name"])
+                data = session.get(f"{URL_BASE}item/{item['name']}").json()
+                for gen in data["game_indices"]:
+                    if get_trailing_number(gen["generation"]["url"]) == gen_num:
+                        item_list.append(item["name"])
     return item_list
 
 
@@ -643,5 +646,5 @@ if __name__ == "__main__":
     # print(a)
     # print(get_move_info('fire-punch', GAMES['emerald']['version-group']))
     # print(get_all_held_items_by_version("platinum")
-    a = get_all_usable_items()
+    a = get_all_usable_items(7)
     print(a)

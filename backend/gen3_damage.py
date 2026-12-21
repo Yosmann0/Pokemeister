@@ -1,5 +1,7 @@
 from math import floor
 from .pokemon import *
+from .item_check import item_check_attacker_gen5, item_check_defender_gen5
+from .item import type_chart_gen5, type_chart_gen6
 from .data import (
     get_move_info,
     get_group_id_by_game,
@@ -43,6 +45,8 @@ def damage_gen3(
         return 0
     if "double" not in info.keys():
         info["double"] = False
+    attacker_item = item_check_attacker_gen5(attacker, defender, move)
+    defender_item = item_check_defender_gen5(defender, move)
     if info["double"]:
         state_info = get_info_gen_3_doubles(attacker, defender, info, move)
         if move["category"] == "physical":
@@ -69,6 +73,8 @@ def damage_gen3(
                 * state_info["helpinghand"]
                 * state_info["stab"]
                 * type_chart_gen5(move["type"], defender.types)
+                * attacker_item
+                * defender_item
             )
             damage_low: float = damage_high * 0.85
         else:
@@ -95,6 +101,8 @@ def damage_gen3(
                 * state_info["helpinghand"]
                 * state_info["stab"]
                 * type_chart_gen5(move["type"], defender.types)
+                * attacker_item
+                * defender_item
             )
             damage_low: float = damage_high * 0.85
     else:
@@ -121,6 +129,8 @@ def damage_gen3(
                 * state_info["charge"]
                 * state_info["stab"]
                 * type_chart_gen5(move["type"], defender.types)
+                * attacker_item
+                * defender_item
             )
             damage_low: float = damage_high * 0.85
         else:
@@ -145,6 +155,8 @@ def damage_gen3(
                 * state_info["charge"]
                 * state_info["stab"]
                 * type_chart_gen5(move["type"], defender.types)
+                * attacker_item
+                * defender_item
             )
             damage_low: float = damage_high * 0.85
     return floor(damage_low / defender.stats[0] * 100), floor(
