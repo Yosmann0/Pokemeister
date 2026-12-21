@@ -69,3 +69,24 @@ def gen_5_modifier(attacker, defender):
 def test_gen_5_modifier():
     single_low, single_high, double_low, double_high = gen_5_modifier(relaxo, mewtwo)
     assert single_low > double_low and single_high > double_high
+
+
+def gen_5_keep_damage_the_same(attacker: Pokemon, defender: Pokemon):
+    attacker.give_item("black-belt")
+    single_low_first, single_high_first = damage_gen5(
+        attacker, defender, "focus-blast", "black-2"
+    )
+    single_low_second, single_high_second = damage_gen5(
+        attacker, defender, "focus-blast", "black-2"
+    )
+    return single_low_first, single_high_first, single_low_second, single_high_second
+
+
+def test_gen_5_keep_damage_the_same():
+    single_low_first, single_high_first, single_low_second, single_high_second = (
+        gen_5_keep_damage_the_same(mewtwo, relaxo)
+    )
+    assert (
+        single_low_first == single_low_second
+        and single_high_first == single_high_second
+    )

@@ -357,8 +357,6 @@ def get_encounter_info_by_pokemon(area_num: int, game_str: str, pokemon_str: str
     return []
 
 
-# this should be game_str instead of group_id for consistency
-@lru_cache(maxsize=None)
 def get_move_info(move_str: str, group_id: int = None, game_str: str = None) -> dict:
 
     if group_id is None:
