@@ -151,29 +151,25 @@ def get_all_pokemon_by_game(game_str: str):
     return pokemon_list
 
 
-def get_all_held_items_by_version(game_str: str) -> List[str]:
-    if get_generation_by_game(game_str) < 2:  # no held items in gen 1
-        return []
+def get_all_usable_items():
+    number_list = [3, 5, 6, 7, 12, 13, 15, 17, 18, 19, 42, 44, 45]
+    item_list = []
+    for x in number_list:
+        data = session.get(f"{URL_BASE}item-category/{x}").json()
+        for item in data["items"]:
+            if item["name"] not in item_list:
+                item_list.append(item["name"])
+    return item_list
 
-    version_group = get_version_group_by_version(game_str)
 
-    held = session.get(f"{URL_BASE}item-attribute/holdable/").json()["items"]
-    berries = session.get(f"{URL_BASE}berry/?limit=100").json()["results"]
-    names = {i["name"] for i in held} | {f"{b['name']}-berry" for b in berries}
-
-    def in_game(name: str) -> bool:
-        response = session.get(f"{URL_BASE}item/{name}/")
-        if not response.ok:
-            return False
-        return any(
-            e["version_group"]["name"] == version_group
-            for e in response.json()["flavor_text_entries"]
-        )
-
-    with ThreadPoolExecutor(max_workers=10) as pool:
-        results = list(pool.map(in_game, sorted(names)))
-
-    return [name for name, ok in zip(sorted(names), results) if ok]
+def get_item_info(item_name):
+    data = session.get(f"{URL_BASE}item/{item_name}").json()
+    item_dict = {
+        "id": data["id"],
+        "fling_power": data["fling_power"],
+        "sprite": data["sprites"]["default"],
+    }
+    return item_dict
 
 
 @lru_cache(maxsize=None)
@@ -365,7 +361,7 @@ def get_move_info(move_str: str, group_id: int = None, game_str: str = None) -> 
     if group_id is None:
         if game_str is None:
             raise ValueError("Either group_id or game_str must be provided.")
-        group_id = GAMES[game_str]['version-group']
+        group_id = GAMES[game_str]["version-group"]
 
     move_json = session.get(f"{URL_BASE}move/{move_str}/").json()
 
@@ -555,6 +551,23 @@ def get_pokewiki_link(item_str: str):
     return f"https://www.pokewiki.de/{item_str}"
 
 
+def get_eviolite_validness(pokemon_name):
+    data_species = session.get(f"{URL_BASE}pokemon-species/{pokemon_name}").json()
+    num = get_trailing_number(data_species["evolution_chain"]["url"])
+    data_evo = session.get(f"{URL_BASE}evolution-chain/{num}").json()
+    if data_evo["chain"]["evolves_to"] == []:
+        return False
+    if data_evo["chain"]["species"]["name"] != pokemon_name:
+        for data2 in data_evo["chain"]["evolves_to"]:
+            if data2["species"]["name"] == pokemon_name and data2["evolves_to"] == []:
+                return False
+            else:
+                for data3 in data2["evolves_to"]:
+                    if data3["species"]["name"] == pokemon_name:
+                        return False
+    return True
+
+
 if __name__ == "__main__":
     # generation = [1,2,3,4,5,6,7,8]
     #
@@ -629,5 +642,6 @@ if __name__ == "__main__":
     # a = get_all_pokemon_by_gen(GAMES['emerald']['generation'])
     # print(a)
     # print(get_move_info('fire-punch', GAMES['emerald']['version-group']))
-    # print(get_all_held_items_by_version("platinum"))
-    print(get_all_pokemon_by_game("black-2"))
+    # print(get_all_held_items_by_version("platinum")
+    a = get_all_usable_items()
+    print(a)

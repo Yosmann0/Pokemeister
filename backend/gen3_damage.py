@@ -8,7 +8,7 @@ from .data import (
 
 def damage_gen3(
     attacker: Pokemon, defender: Pokemon, move_name: str, game: str, info: dict = {}
-):
+) -> tuple[float, float] | int:
     """
     Returns the damage range.
 
@@ -34,7 +34,7 @@ def damage_gen3(
             mod_a [int]: Number of Stat boosts of the attacker. (atk, def, spatk, spdef, speed) each number between -6 and 6
             mod_d [int]: Number of Stat boosts of the defender. (atk, def, spatk, spdef, speed) each number between -6 and 6
     Returns:
-        str: range of the attack damage in percent
+        tuple: Min and Max damage
     """
     attacker.update()
     defender.update()
@@ -147,13 +147,9 @@ def damage_gen3(
                 * type_chart_gen5(move["type"], defender.types)
             )
             damage_low: float = damage_high * 0.85
-    x = {"sand": ["rock", "ground", "steel"], "hail": "ice"}
-    if weather_damage(defender, info["weather"]):
-        return f"{floor(damage_low / defender.stats[0] * 100)}% - {floor(damage_high / defender.stats[0] * 100)}% + 6.25% Rock or Hail"
-    else:
-        return floor(damage_low / defender.stats[0] * 100), floor(
-            damage_high / defender.stats[0] * 100
-        )
+    return floor(damage_low / defender.stats[0] * 100), floor(
+        damage_high / defender.stats[0] * 100
+    )
 
 
 def get_info_gen_3(attacker: Pokemon, defender: Pokemon, info: dict, move: dict):
