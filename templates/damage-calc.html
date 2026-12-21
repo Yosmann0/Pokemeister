@@ -51,6 +51,10 @@ button:disabled {
                         <select id="pokemon_selection_list_left" name="pokemon_selection_list_left">
                             <option value="" disabled selected hidden>Select Pokémon</option>
                         </select>
+                         <label for="pokemon-item-selection-list-left">Select Item:</label>
+                        <select id="pokemon-item-selection-list-left">
+                            <option value="" disabled selected hidden>Select Item</option>
+                        </select>
                         <span id="selected-pokemon-left"></span>
                         <div id="selected-move-left"></div>
                     </div>
@@ -63,6 +67,10 @@ button:disabled {
                         <label for="pokemon_selection_list_right">Select Pokémon:</label>
                         <select id="pokemon_selection_list_right" name="pokemon_selection_list_right">
                             <option value="" disabled selected hidden>Select Pokémon</option>
+                        </select>
+                        <label for="pokemon-item-selection-list-right">Select Item:</label>
+                        <select id="pokemon-item-selection-list-right">
+                            <option value="" disabled selected hidden>Select Item</option>
                         </select>
                         <span id="selected-pokemon-right"></span>
                         <div id="selected-move-right"></div>
@@ -95,6 +103,9 @@ button:disabled {
     const gameSelect = document.getElementById('game');
     const selectedPokemonLeft = document.getElementById('selected-pokemon-left');
     const selectedPokemonRight = document.getElementById('selected-pokemon-right');
+
+    const itemSelectLeft = document.getElementById('pokemon-item-selection-list-left')
+    const itemSelectRight = document.getElementById('pokemon-item-selection-list-right')
 
     const fightLeft = document.getElementById('left-attack');
     const fightRight = document.getElementById('right-attack');
@@ -135,6 +146,11 @@ button:disabled {
             ));
     }
 
+    function getItemListByGame(game) {
+        return fetch(`/api/pokemon_item_list?game=${encodeURIComponent(game)}`)
+            .then(response => response.json())
+    }
+
     function getPokemonSprite(pokemonName) {
         return fetch(`/api/pokemon_sprite?name=${encodeURIComponent(pokemonName)}`)
             .then(response => response.json())
@@ -151,13 +167,19 @@ button:disabled {
             throw new Error(`Invalid attacker side: ${attackerSide}`);
         }
 
-        const [attacker, defender] = attackerSide === 'left'
-            ? [leftPokemonData, rightPokemonData]
-            : [rightPokemonData, leftPokemonData];
+        // TODO: add formating
+        var itemLeft = itemSelectLeft.value
+        var itemRight = itemSelectRight.value
+
+        const [attacker, defender, attackerItem, defenderItem] = attackerSide === 'left'
+            ? [leftPokemonData, rightPokemonData, itemLeft, itemRight]
+            : [rightPokemonData, leftPokemonData, itemRight, itemLeft];
 
         const params = new URLSearchParams({
             attacker: attacker.name,
+            attacker_item: attackerItem,
             defender: defender.name,
+            defender_item: defenderItem,
             move: attacker.selectedMove,
             game: gameSelect.value
         });
@@ -184,6 +206,23 @@ button:disabled {
 
         pokemonList.forEach(pokemon => {
             selectElement.add(new Option(pokemon, pokemon));
+        });
+
+        selectElement.disabled = false;
+        selectElement.selectedIndex = 0;
+    }
+
+
+    function fillItemList(itemList, selectElement) {
+        selectElement.innerHTML = ''; // Clear existing options
+
+        const placeholder = new Option("Select Item", "", true, true);
+        placeholder.disabled = true;
+        placeholder.hidden = true;
+        selectElement.add(placeholder);
+
+        itemList.forEach(item => {
+            selectElement.add(new Option(item, item));
         });
 
         selectElement.disabled = false;
@@ -246,6 +285,11 @@ button:disabled {
         getPokemonListByGame(gameSelect.value).then(pokemonList => {
             fillPokemonList(pokemonList, pokemonSelectLeft);
             fillPokemonList(pokemonList, pokemonSelectRight);
+        });
+
+        getItemListByGame(gameSelect.value).then(itemList => {
+            fillItemList(itemList, itemSelectLeft);
+            fillItemList(itemList, itemSelectRight);
         });
     });
 

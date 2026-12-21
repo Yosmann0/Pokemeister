@@ -18,7 +18,8 @@ from backend.data import (
     get_less_pokemon_info_by_name,
     get_move_info,
     get_generation_by_game,
-    get_all_pokemon_by_game
+    get_all_pokemon_by_game,
+    get_all_usable_items
 )
 from backend.pokemon import Pokemon
 
@@ -257,11 +258,17 @@ def api_damage_calc_fight():
     attacker_name = request.args.get('attacker', type=str)
     defender_name = request.args.get('defender', type=str)
     attacker_move = request.args.get('move', type=str)
+    attacker_item = request.args.get('attacker_item', type=str)
+    defender_item = request.args.get('defender_item', type=str)
 
     generation = get_generation_by_game(game_str)
 
     attacker = Pokemon.get_pokemon(attacker_name, game_str)
+    if attacker_item:
+        attacker.give_item(attacker_item)
     defender = Pokemon.get_pokemon(defender_name, game_str)
+    if defender_item:
+        defender.give_item(defender_item)
 
     damage_range_perc = get_damage_function(generation)(
         attacker=attacker,
@@ -272,6 +279,13 @@ def api_damage_calc_fight():
         )
     
     return jsonify({"damage_range_percentage": damage_range_perc})
+
+@app.route('/api/pokemon_item_list')
+def api_pokemon_item_list():
+    game_str = request.args.get('game', type=str)
+    generation = get_generation_by_game(game_str)
+    item_list = get_all_usable_items(generation)
+    return jsonify(sorted(item_list))
 
 if __name__ == '__main__':
     app.run(debug=True)
