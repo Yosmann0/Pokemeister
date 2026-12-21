@@ -1,9 +1,8 @@
 import json
 from math import floor
 from enum import Enum
-from .data import (
-    get_less_pokemon_info_by_name,
-)
+from .data import get_less_pokemon_info_by_name
+from .item import Item
 
 
 class Natures(Enum):
@@ -55,13 +54,15 @@ class Pokemon:
         self.evs: list = [0, 0, 0, 0, 0, 0]
         self.gender: str = "Genderless"
         self.nature: Natures = Natures.HARDY
-        self.item: str = "none"
+        self.item: Item = Item("master-ball")
         self.status: str = "none"
         self.stats: list = [1, 1, 1, 1, 1, 1]
+        self.statmods: list = [0, 0, 0, 0, 0]
         self.update()
+        self.currenthp: int = self.stats[0]
 
     def __str__(self):
-        return f"------------------------------\nName:\t\t{self.name}\nDex:\t\t{self.dex}\nLevel:\t\t{self.level}\nAbilities:\t{self.abilities}\nMoves:\t\t{self.moves}\nTyping:\t\t{self.types}\nStats:\t\t{self.stats}\nItem:\t\t{self.item}\n------------------------------"
+        return f"------------------------------\nName:\t\t{self.name}\nDex:\t\t{self.dex}\nLevel:\t\t{self.level}\nAbilities:\t{self.abilities}\nMoves:\t\t{self.moves}\nTyping:\t\t{self.types}\nStats:\t\t{self.stats}\nCurrent HP:\t{self.currenthp}/{self.stats[0]}\nItem:\t\t{self.item.name}\n------------------------------"
 
     def update(self, changes: dict = {}):
         for x, y in changes.items():
@@ -151,12 +152,13 @@ class Pokemon:
         )  # speed
 
     def apply_modifier(self, modifier: list):
+        self.statmods = modifier
         x = range(1, 6)
         for y in x:
-            if modifier[y - 1] > 0:
-                self.stats[y] = round(self.stats[y] * ((2 + modifier[y - 1]) / 2))
-            if modifier[y - 1] < 0:
-                self.stats[y] = round(self.stats[y] * (2 / (2 - modifier[y - 1])))
+            if self.statmods[y - 1] > 0:
+                self.stats[y] = round(self.stats[y] * ((2 + self.statmods[y - 1]) / 2))
+            if self.statmods[y - 1] < 0:
+                self.stats[y] = round(self.stats[y] * (2 / (2 - self.statmods[y - 1])))
 
     @classmethod
     def get_pokemon(cls, name, game):
@@ -165,6 +167,12 @@ class Pokemon:
         return cls(
             name, info["id"], info["abilities"], info["moves"], info["typing"], stats
         )
+
+    def reset_hp(self):
+        self.currenthp = self.stats[0]
+
+    def give_item(self, name):
+        self.item = Item(name)
 
 
 def get_target_mult(move: dict, info: dict) -> int:
@@ -178,30 +186,6 @@ def get_target_mult(move: dict, info: dict) -> int:
     return 1
 
 
-def type_chart_gen5(att_type: str, def_types: list[str]) -> float:
-    with open("files/type_chart_5.json", "r") as file:
-        type_data = json.load(file)
-    row = type_data[att_type]
-    if len(def_types) < 2:
-        multiplier = row.get(def_types[0], 1)
-    else:
-        multiplier = row.get(def_types[0], 1)
-        multiplier *= row.get(def_types[1], 1)
-    return multiplier
-
-
-def type_chart_gen6(att_type: str, def_types: list[str]) -> float:
-    with open("files/type_chart_6.json", "r") as file:
-        type_data = json.load(file)
-    row = type_data[att_type]
-    if len(def_types) < 2:
-        multiplier = row.get(def_types[0], 1)
-    else:
-        multiplier = row.get(def_types[0], 1)
-        multiplier *= row.get(def_types[1], 1)
-    return multiplier
-
-
 def weather_damage(defender: Pokemon, weather: str) -> bool:
     pairs = {"sand": ["rock", "ground", "steel"], "hail": ["ice"]}
     if weather in pairs.keys():
@@ -209,162 +193,3 @@ def weather_damage(defender: Pokemon, weather: str) -> bool:
             if type not in pairs[weather]:
                 return True
     return False
-
-
-def item_check_attacker_gen5(attacker: Pokemon, defender: Pokemon = None, move=None):
-    match (attacker.item):
-        case "life-orb":
-            return 1.3
-        case "expert-belt":
-            if (defender and move) and type_chart_gen5(
-                move["type"], defender.types
-            ) > 1:
-                return 1.2
-            return 1
-        case "muscle-band":
-            if move["category"] == "physical":
-                move["power"] *= 1.1
-                return 1
-        case _:
-            return 1
-
-
-def item_check_defender_gen5(defender: Pokemon, move=None):
-    match (defender.item):
-        case "babiri-berry":
-            if (
-                (defender and move)
-                and move["type"] == "steel"
-                and type_chart_gen5(move["type"], defender.types) > 1
-            ):
-                return 0.5
-            return 1
-        case "charti-berry":
-            if (
-                (defender and move)
-                and move["type"] == "rock"
-                and type_chart_gen5(move["type"], defender.types) > 1
-            ):
-                return 0.5
-            return 1
-        case "chilan-berry":
-            if (defender and move) and move["type"] == "normal":
-                return 0.5
-            return 1
-        case "chople-berry":
-            if (
-                (defender and move)
-                and move["type"] == "fighting"
-                and type_chart_gen5(move["type"], defender.types) > 1
-            ):
-                return 0.5
-            return 1
-        case "coba-berry":
-            if (
-                (defender and move)
-                and move["type"] == "flying"
-                and type_chart_gen5(move["type"], defender.types) > 1
-            ):
-                return 0.5
-            return 1
-        case "colbur-berry":
-            if (
-                (defender and move)
-                and move["type"] == "dark"
-                and type_chart_gen5(move["type"], defender.types) > 1
-            ):
-                return 0.5
-            return 1
-        case "haban-berry":
-            if (
-                (defender and move)
-                and move["type"] == "dragon"
-                and type_chart_gen5(move["type"], defender.types) > 1
-            ):
-                return 0.5
-            return 1
-        case "kasib-berry":
-            if (
-                (defender and move)
-                and move["type"] == "ghost"
-                and type_chart_gen5(move["type"], defender.types) > 1
-            ):
-                return 0.5
-            return 1
-        case "kebia-berry":
-            if (
-                (defender and move)
-                and move["type"] == "poison"
-                and type_chart_gen5(move["type"], defender.types) > 1
-            ):
-                return 0.5
-            return 1
-        case "occa-berry":
-            if (
-                (defender and move)
-                and move["type"] == "fire"
-                and type_chart_gen5(move["type"], defender.types) > 1
-            ):
-                return 0.5
-            return 1
-        case "passho-berry":
-            if (
-                (defender and move)
-                and move["type"] == "water"
-                and type_chart_gen5(move["type"], defender.types) > 1
-            ):
-                return 0.5
-            return 1
-        case "payapa-berry":
-            if (
-                (defender and move)
-                and move["type"] == "psychic"
-                and type_chart_gen5(move["type"], defender.types) > 1
-            ):
-                return 0.5
-            return 1
-        case "rindo-berry":
-            if (
-                (defender and move)
-                and move["type"] == "grass"
-                and type_chart_gen5(move["type"], defender.types) > 1
-            ):
-                return 0.5
-            return 1
-        case "shuca-berry":
-            if (
-                (defender and move)
-                and move["type"] == "ground"
-                and type_chart_gen5(move["type"], defender.types) > 1
-            ):
-                return 0.5
-            return 1
-        case "tanga-berry":
-            if (
-                (defender and move)
-                and move["type"] == "bug"
-                and type_chart_gen5(move["type"], defender.types) > 1
-            ):
-                return 0.5
-            return 1
-        case "wacan-berry":
-            if (
-                (defender and move)
-                and move["type"] == "electric"
-                and type_chart_gen5(move["type"], defender.types) > 1
-            ):
-                return 0.5
-            return 1
-        case "yache-berry":
-            if (
-                (defender and move)
-                and move["type"] == "ice"
-                and type_chart_gen5(move["type"], defender.types) > 1
-            ):
-                return 0.5
-            return 1
-        case "assault-vest":
-            defender.stats[4] *= 1.5
-            return 1
-        case _:
-            return 1

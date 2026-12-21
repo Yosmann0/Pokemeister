@@ -1,5 +1,7 @@
 from math import floor
 from .pokemon import *
+from .item_check import item_check_attacker_gen5, item_check_defender_gen5
+from .item import type_chart_gen5, type_chart_gen6
 from .data import (
     get_move_info,
     get_group_id_by_game,
@@ -8,7 +10,7 @@ from .data import (
 
 def damage_gen3(
     attacker: Pokemon, defender: Pokemon, move_name: str, game: str, info: dict = {}
-):
+) -> tuple[float, float] | int:
     """
     Returns the damage range.
 
@@ -34,7 +36,7 @@ def damage_gen3(
             mod_a [int]: Number of Stat boosts of the attacker. (atk, def, spatk, spdef, speed) each number between -6 and 6
             mod_d [int]: Number of Stat boosts of the defender. (atk, def, spatk, spdef, speed) each number between -6 and 6
     Returns:
-        str: range of the attack damage in percent
+        tuple: Min and Max damage
     """
     attacker.update()
     defender.update()
@@ -43,6 +45,8 @@ def damage_gen3(
         return 0
     if "double" not in info.keys():
         info["double"] = False
+    attacker_item = item_check_attacker_gen5(attacker, defender, move)
+    defender_item = item_check_defender_gen5(defender, move)
     if info["double"]:
         state_info = get_info_gen_3_doubles(attacker, defender, info, move)
         if move["category"] == "physical":
@@ -69,6 +73,8 @@ def damage_gen3(
                 * state_info["helpinghand"]
                 * state_info["stab"]
                 * type_chart_gen5(move["type"], defender.types)
+                * attacker_item
+                * defender_item
             )
             damage_low: float = damage_high * 0.85
         else:
@@ -95,6 +101,8 @@ def damage_gen3(
                 * state_info["helpinghand"]
                 * state_info["stab"]
                 * type_chart_gen5(move["type"], defender.types)
+                * attacker_item
+                * defender_item
             )
             damage_low: float = damage_high * 0.85
     else:
@@ -121,6 +129,8 @@ def damage_gen3(
                 * state_info["charge"]
                 * state_info["stab"]
                 * type_chart_gen5(move["type"], defender.types)
+                * attacker_item
+                * defender_item
             )
             damage_low: float = damage_high * 0.85
         else:
@@ -145,15 +155,13 @@ def damage_gen3(
                 * state_info["charge"]
                 * state_info["stab"]
                 * type_chart_gen5(move["type"], defender.types)
+                * attacker_item
+                * defender_item
             )
             damage_low: float = damage_high * 0.85
-    x = {"sand": ["rock", "ground", "steel"], "hail": "ice"}
-    if weather_damage(defender, info["weather"]):
-        return f"{floor(damage_low / defender.stats[0] * 100)}% - {floor(damage_high / defender.stats[0] * 100)}% + 6.25% Rock or Hail"
-    else:
-        return floor(damage_low / defender.stats[0] * 100), floor(
-            damage_high / defender.stats[0] * 100
-        )
+    return floor(damage_low / defender.stats[0] * 100), floor(
+        damage_high / defender.stats[0] * 100
+    )
 
 
 def get_info_gen_3(attacker: Pokemon, defender: Pokemon, info: dict, move: dict):
