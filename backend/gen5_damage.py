@@ -7,6 +7,31 @@ from .data import (
 )
 
 
+def print_damage5_dict():
+    return [
+        {"key": "burn", "type": bool},
+        {"key": "reflect", "type": bool},
+        {"key": "light", "type": bool},
+        {"key": "double", "type": bool},
+        {"key": "flashfire", "type": bool},
+        {"key": "weather", "type": str, "options": ["sun", "rain", "sand", "hail"]},
+        {"key": "crit", "type": bool},
+        {"key": "helpinghand", "type": bool},
+        {"key": "enemies", "type": int, "options": [1, 2]},
+        {"key": "allies", "type": int, "options": [0, 1]},
+        {
+            "key": "mod_a",
+            "type": [int],
+            "options": {"length": 5, "range": range(-6, 7)},
+        },
+        {
+            "key": "mod_d",
+            "type": [int],
+            "options": {"length": 5, "range": range(-6, 7)},
+        },
+    ]
+
+
 # SRF and TL not yet added because of abilities
 def damage_gen5(
     attacker: Pokemon, defender: Pokemon, move_name: str, game: str, info: dict = {}
@@ -331,10 +356,9 @@ if __name__ == "__main__":
     # print(damage_gen4(tester_2, tester_4, "snarl", "black-2"))
     # print(damage_gen4(tester_2, tester_4, "snarl", "black-2", {"weather": "sand"}))
     print(damage_gen5(tester_2, tester_4, "focus-blast", "black-2"))
-    tester_4.item = "chople-berry"
+    tester_4.give_item("chople-berry")
     print(damage_gen5(tester_2, tester_4, "focus-blast", "black-2"))
-    tester_4.item = ""
-    tester_2.item = "life-orb"
+    tester_2.give_item("life-orb")
     print(damage_gen5(tester_2, tester_4, "focus-blast", "black-2"))
-    tester_2.item = "expert-belt"
+    tester_2.give_item("expert-belt")
     print(damage_gen5(tester_2, tester_4, "focus-blast", "black-2"))

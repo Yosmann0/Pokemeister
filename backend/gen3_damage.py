@@ -8,6 +8,34 @@ from .data import (
 )
 
 
+def print_damage3_dict():
+    return [
+        {"key": "burn", "type": bool},
+        {"key": "reflect", "type": bool},
+        {"key": "light", "type": bool},
+        {"key": "double", "type": bool},
+        {"key": "flashfire", "type": bool},
+        {"key": "weather", "type": str, "options": ["sun", "rain", "sand", "hail"]},
+        {"key": "stockpile", "type": int, "options": range(0, 4)},
+        {"key": "crit", "type": bool},
+        {"key": "doubledamage", "type": bool},
+        {"key": "charge", "type": bool},
+        {"key": "helpinghand", "type": bool},
+        {"key": "enemies", "type": int, "options": [1, 2]},
+        {"key": "allies", "type": int, "options": [0, 1]},
+        {
+            "key": "mod_a",
+            "type": [int],
+            "options": {"length": 5, "range": range(-6, 7)},
+        },
+        {
+            "key": "mod_d",
+            "type": [int],
+            "options": {"length": 5, "range": range(-6, 7)},
+        },
+    ]
+
+
 def damage_gen3(
     attacker: Pokemon, defender: Pokemon, move_name: str, game: str, info: dict = {}
 ) -> tuple[float, float] | int:

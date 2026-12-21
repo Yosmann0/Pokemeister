@@ -8,6 +8,32 @@ from .data import (
 )
 
 
+def print_damage4_dict():
+    return [
+        {"key": "burn", "type": bool},
+        {"key": "reflect", "type": bool},
+        {"key": "light", "type": bool},
+        {"key": "double", "type": bool},
+        {"key": "flashfire", "type": bool},
+        {"key": "weather", "type": str, "options": ["sun", "rain", "sand", "hail"]},
+        {"key": "crit", "type": bool},
+        {"key": "first", "type": bool},
+        {"key": "helpinghand", "type": bool},
+        {"key": "enemies", "type": int, "options": [1, 2]},
+        {"key": "allies", "type": int, "options": [0, 1]},
+        {
+            "key": "mod_a",
+            "type": [int],
+            "options": {"length": 5, "range": range(-6, 7)},
+        },
+        {
+            "key": "mod_d",
+            "type": [int],
+            "options": {"length": 5, "range": range(-6, 7)},
+        },
+    ]
+
+
 # SRF and TL not yet added because of abilities
 def damage_gen4(
     attacker: Pokemon, defender: Pokemon, move_name: str, game: str, info: dict = {}
