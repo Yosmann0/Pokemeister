@@ -24,15 +24,19 @@ from backend.pokemon import Pokemon
 
 DAMAGE_MODULE_PATH = "backend"
 DAMAGE_FILE_PATTERN = re.compile(r"gen(\d+)_damage")
+MAX_SUPPORTED_GENERATION = 9  # TODO: update this when new generations are added / make this dynamic
 
-# TODO: if gen5 exists all gens after that are also implemented
 def find_supported_generations() -> list[int]:
     package_dir = Path(__file__).parent / DAMAGE_MODULE_PATH
-    return sorted(
+    supported_generations = sorted(
         int(match.group(1))
         for file in package_dir.glob("gen*_damage.py")
         if (match := DAMAGE_FILE_PATTERN.fullmatch(file.stem))
     )
+    if 5 in supported_generations:
+        supported_generations.extend(gen for gen in range(6, MAX_SUPPORTED_GENERATION + 1))
+    print(f"Supported generations: {supported_generations}")
+    return supported_generations
 
 SUPPORTED_GENERATIONS = find_supported_generations()
 
@@ -46,10 +50,16 @@ def format_name(value):
 
 def get_damage_function(generation: int):
     try:
-        module = import_module(f".gen{generation}_damage", package=DAMAGE_MODULE_PATH)
+        if generation < 5:
+            module = import_module(f".gen{generation}_damage", package=DAMAGE_MODULE_PATH)
+            return getattr(module, f"damage_gen{generation}")
+        elif 5 <= generation <= MAX_SUPPORTED_GENERATION:
+            module = import_module(f".gen5_damage", package=DAMAGE_MODULE_PATH)
+            return getattr(module, f"damage_gen5")
+        else:
+            raise ValueError(f"Unsupported generation: {generation}")
     except ModuleNotFoundError:
-        raise ValueError(f"Unsupported generation: {generation}")
-    return getattr(module, f"damage_gen{generation}")
+        raise ValueError(f"Module not found for generation: {generation}")
 
 app.jinja_env.filters['format_name'] = format_name
 
